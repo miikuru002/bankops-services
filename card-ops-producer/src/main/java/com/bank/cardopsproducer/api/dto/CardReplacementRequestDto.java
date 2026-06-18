@@ -1,13 +1,13 @@
 package com.bank.cardopsproducer.api.dto;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
 @Data
-@Builder
+@NoArgsConstructor
 public class CardReplacementRequestDto {
     @NotBlank
     private String requestId;
@@ -30,7 +30,6 @@ public class CardReplacementRequestDto {
     @NotBlank
     private String deliveryAddress;
 
-    @Builder.Default
     private Instant requestedAt = Instant.now();
 
     @NotBlank

@@ -1,21 +1,34 @@
+# syntax=docker/dockerfile:1
+
 # ---------- Build ----------
 FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /app
+
+# Copiamos los poms primero (cache de capa)
 COPY pom.xml ./
-# cache de dependencias
-RUN mvn -q -e -DskipTests dependency:go-offline
-COPY src ./src
-RUN mvn -q -e -DskipTests package
+COPY card-ops-producer/pom.xml ./card-ops-producer/pom.xml
+COPY dispatch-consumer/pom.xml ./dispatch-consumer/pom.xml
+
+# Instala el padre en el repo local del contenedor (cacheado con BuildKit)
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn --batch-mode -e -N install
+
+# Descarga dependencias solo del módulo que nos interesa (cacheado con BuildKit)
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn --batch-mode -e -DskipTests -pl dispatch-consumer -am dependency:go-offline
+
+# Copiamos el código fuente real
+COPY dispatch-consumer/src ./dispatch-consumer/src
+
+# Compila solo dispatch-consumer (y sus dependencias necesarias, -am)
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn --batch-mode -e -DskipTests -pl dispatch-consumer -am package
 
 # ---------- Runtime ----------
 FROM eclipse-temurin:17-jre
 WORKDIR /opt/app
-COPY --from=build /app/target/dispatch-consumer-*.jar app.jar
+COPY --from=build /app/dispatch-consumer/target/dispatch-consumer-*.jar app.jar
 
-# flags opcionales de JVM
 ENV JAVA_OPTS=""
-
-# el puerto final del consumer
 EXPOSE 8086
-
 ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar app.jar"]

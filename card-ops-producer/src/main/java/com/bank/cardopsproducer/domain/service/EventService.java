@@ -31,8 +31,8 @@ public class EventService {
         return policy.resolveAttempt(dto)
                 .map(attempt -> mapper.toEvent(dto, attempt))
                 .flatMap(evt ->
-                        publisher.publish(topic, evt.getRequestId(), evt)
-                        .map(sr -> evt.getEventId())
+                        publisher.publish(topic, (String) evt.getRequestId(), evt)
+                        .map(sr -> (String) evt.getEventId())
                 );
     }
 }

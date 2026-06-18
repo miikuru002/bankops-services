@@ -6,7 +6,7 @@ services:
     ports: ["2181:2181"]
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "bash", "-lc", "echo ruok | nc -w 2 127.0.0.1 2181 | grep imok || exit 1"]
+      test: ["CMD", "bash", "-lc", "echo srvr | nc -w 2 127.0.0.1 2181 | grep -q 'Zookeeper version' || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -61,7 +61,9 @@ services:
       retries: 20
 
   card-ops-producer:
-    build: ./card-ops-producer
+    build:
+      context: .                          # raíz del monorepo
+      dockerfile: card-ops-producer/Dockerfile
     depends_on:
       kafka: { condition: service_healthy }
       schema-registry: { condition: service_healthy }
@@ -93,7 +95,9 @@ services:
       retries: 20
 
   dispatch-consumer:
-    build: ./dispatch-consumer
+    build:
+      context: .                          # raíz del monorepo también
+      dockerfile: dispatch-consumer/Dockerfile
     depends_on:
       kafka: { condition: service_healthy }
       schema-registry: { condition: service_healthy }
